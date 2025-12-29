@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Netflix Clone - Interactive Version</title>
+
+  <style>
+    :root {
+      --bg: #141414;
+      --muted: #999;
+      --accent: #E50914;
+      --card-radius: 8px;
+      --row-gap: 12px;
+      --card-w: 200px;
+      --card-h: 300px;
+      --nav-height: 68px;
+      --transition: 300ms;
+    }
+
+    /* GLOBAL STYLES */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: #fff;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* NAVBAR */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: var(--nav-height);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 4%; z-index: 100;
+      transition: background var(--transition);
+      background: linear-gradient(to bottom, rgba(0,0,0,0.7) 10%, transparent);
+    }
+    .navbar.solid { background: #000; }
+    .nav-left { display: flex; align-items: center; gap: 25px; }
+    .logo { color: var(--accent); font-size: 28px; font-weight: bold; cursor: pointer; }
+    .nav-links { display: flex; gap: 18px; font-size: 14px; }
+    .nav-links a { color: #e5e5e5; text-decoration: none; }
+    .nav-links a:hover { color: #b3b3b3; }
+    .nav-right { display: flex; gap: 20px; align-items: center; font-size: 18px; cursor: pointer; }
+
+    /* HERO SECTION */
+    .hero {
+      height: 70vh;
+      background: linear-gradient(to right, rgba(0,0,0,0.8), transparent), 
+                  url('https://static1.moviewebimages.com/wordpress/wp-content/uploads/2024/08/netflix-logo.jpeg');
+      background-size: cover;
+      background-position: center;
+      display: flex; align-items: center; padding: 0 4%;
+      position: relative;
+    }
+    .hero-content { max-width: 500px; z-index: 2; }
+    .hero h1 { font-size: 40px; margin-bottom: 15px; line-height: 1.2; }
+    .hero p { color: #ccc; margin-bottom: 20px; }
+    .btn {
+      padding: 10px 24px; border-radius: 4px; border: none; font-weight: bold;
+      cursor: pointer; font-size: 16px; margin-right: 10px; transition: 0.2s;
+    }
+    .btn-play { background: white; color: black; }
+    .btn-info { background: rgba(109, 109, 110, 0.7); color: white; }
+    .btn:hover { opacity: 0.8; }
+
+    /* MOVIE ROWS */
+    .container { padding: 20px 0 50px 4%; }
+    .row { margin-bottom: 30px; }
+    .row-title { font-size: 20px; font-weight: bold; margin-bottom: 10px; }
+    .row-posters {
+      display: flex; gap: 10px; overflow-x: auto; padding: 10px 0;
+      scrollbar-width: none;
+    }
+    .row-posters::-webkit-scrollbar { display: none; }
+
+    /* MOVIE CARD */
+    .card {
+      min-width: var(--card-w); height: var(--card-h);
+      background: #222; border-radius: 4px; overflow: hidden;
+      cursor: pointer; transition: transform 0.3s;
+    }
+    .card:hover { transform: scale(1.05); z-index: 10; }
+    .card img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* DETAIL MODAL */
+    .modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.9); z-index: 1000; justify-content: center; align-items: center;
+    }
+    .modal-container {
+      background: #181818; width: 90%; max-width: 800px; border-radius: 10px;
+      overflow: hidden; position: relative; animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .modal-video-area { width: 100%; height: 400px; background: #000; position: relative; }
+    .modal-video-area img { width: 100%; height: 100%; object-fit: cover; }
+    .close-modal {
+      position: absolute; right: 20px; top: 20px; background: rgba(0,0,0,0.5);
+      color: white; border: none; font-size: 24px; cursor: pointer; border-radius: 50%; width: 40px; height: 40px;
+    }
+    .modal-info { padding: 30px; }
+    .modal-title { font-size: 32px; margin-bottom: 10px; }
+    .play-trigger {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: white; color: black; padding: 15px 40px; border-radius: 5px; font-weight: bold; cursor: pointer;
+    }
+
+    footer { text-align: center; padding: 40px; color: #555; border-top: 1px solid #333; }
+  </style>
+</head>
+<body>
+
+  <header class="navbar" id="navbar">
+    <div class="nav-left">
+      <div class="logo">NETFLIX</div>
+      <nav class="nav-links">
+        <a href="#">Home</a>
+        <a href="#">Trending Now</a>
+        <a href="#">Cartoons</a>
+        <a href="#">Music</a>
+      </nav>
+    </div>
+    <div class="nav-right">
+      <span>🔍</span>
+      <span>🔔</span>
+      <div style="width:32px; height:32px; background:blue; border-radius:4px;"></div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-content">
+      <h1>Entertainment you'll love.</h1>
+      <p>Watch the latest trending movies and TV shows from around the world. Start your journey today.</p>
+      <div class="hero-buttons">
+        <button class="btn btn-play" onclick="openVideo('Featured Movie', 'https://static1.moviewebimages.com/wordpress/wp-content/uploads/2024/08/netflix-logo.jpeg')">▶ Play</button>
+        <button class="btn btn-info">ⓘ More Info</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="row">
+      <div class="row-title">Trending Now</div>
+      <div class="row-posters">
+        <div class="card" onclick="openModal('Stranger Things', 'https://m.media-amazon.com/images/M/MV5BMTE0MDFjNzEtZTM0OC00NzQ2LWJiNmYtNjE2MWMyMmYxNzRiXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg')">
+            <img src="https://m.media-amazon.com/images/M/MV5BMTE0MDFjNzEtZTM0OC00NzQ2LWJiNmYtNjE2MWMyMmYxNzRiXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg" alt="movie">
+        </div>
+        <div class="card" onclick="openModal('Devara', 'https://preview.redd.it/latest-telugu-film-devara-jr-ntr-jahnavi-kapoor-now-v0-htf8ld4zzizd1.jpeg?width=640&crop=smart&auto=webp&s=625949b70b6ad4bd87e3cd7056da5f453b7a7b99')">
+            <img src="https://preview.redd.it/latest-telugu-film-devara-jr-ntr-jahnavi-kapoor-now-v0-htf8ld4zzizd1.jpeg?width=640&crop=smart&auto=webp&s=625949b70b6ad4bd87e3cd7056da5f453b7a7b99" alt="movie">
+        </div>
+        <div class="card" onclick="openModal('Hanuman', 'https://cdn.telugu360.com/wp-content/uploads/2024/03/Hanuman-2.jpg')">
+            <img src="https://cdn.telugu360.com/wp-content/uploads/2024/03/Hanuman-2.jpg" alt="movie">
+        </div>
+        <div class="card" onclick="openModal('Pushpa 2', 'https://cinetvartistcard.com/wp-content/uploads/2024/12/img_8803-1.jpg')">
+            <img src="https://cinetvartistcard.com/wp-content/uploads/2024/12/img_8803-1.jpg" alt="movie">
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="row-title">Cartoons</div>
+      <div class="row-posters">
+        <div class="card" onclick="openModal('Mufasa', 'https://youtu.be/MjQG-a7d41Q')">
+            <img src="https://posterspy.com/wp-content/uploads/2025/09/Mufasa-480x679.jpg" alt="movie">
+        </div>
+        <div class="card" onclick="openModal('The Lion King', 'https://i.pinimg.com/originals/56/72/7e/56727e9499c4eeec74b53b30b6a395b1.jpg')">
+            <img src="https://i.pinimg.com/originals/56/72/7e/56727e9499c4eeec74b53b30b6a395b1.jpg" alt="movie">
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-container">
+      <button class="close-modal" id="closeModal">&times;</button>
+      <div class="modal-video-area" id="videoArea">
+        <img id="modalImg" src="" alt="banner">
+        <div class="play-trigger" id="playBtn">▶ Click to Play</div>
+      </div>
+      <div class="modal-info">
+        <h2 id="modalTitle" class="modal-title">Movie Title</h2>
+        <p>This movie is highly rated. Experience the thrill and drama now available for streaming in HD.</p>
+        <div style="margin-top:20px; display:flex; gap:10px;">
+            <span style="color:#46d369; font-weight:bold;">98% Match</span>
+            <span>2025</span>
+            <span style="border:1px solid #aaa; padding:0 5px; font-size:12px;">16+</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>© 2025 Netflix Clone Project</footer>
+
+  <script>
+    const navbar = document.getElementById('navbar');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const closeModal = document.getElementById('closeModal');
+    const videoArea = document.getElementById('videoArea');
+    const playBtn = document.getElementById('playBtn');
+
+    // Navbar Scroll Effect
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) navbar.classList.add('solid');
+      else navbar.classList.remove('solid');
+    });
+
+    // Open Modal
+    function openModal(title, img) {
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalImg').src = img;
+      modalOverlay.style.display = 'flex';
+      document.body.style.overflow = 'hidden'; // Stop scrolling
+    }
+
+    // Play Video (Simulated)
+    playBtn.addEventListener('click', () => {
+      // Replaces the image with a sample YouTube video
+      videoArea.innerHTML = `
+        <iframe width="100%" height="100%" 
+        src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1" 
+        frameborder="0" allow="autoplay; encrypted-media" allowfullscreen>
+        </iframe>`;
+    });
+
+    // Close Modal
+    function closeAll() {
+      modalOverlay.style.display = 'none';
+      document.body.style.overflow = 'auto';
+      // Reset video area back to image placeholder
+      videoArea.innerHTML = `
+        <img id="modalImg" src="" alt="banner">
+        <div class="play-trigger" id="playBtn">▶ Click to Play</div>
+      `;
+      // Re-bind click event to new play button
+      document.getElementById('playBtn').addEventListener('click', arguments.callee);
+    }
+
+    closeModal.addEventListener('click', () => location.reload()); // Simplest way to reset the player
+
+    window.onclick = (e) => {
+      if (e.target == modalOverlay) location.reload();
+    };
+  </script>
+</body>
+</html>
